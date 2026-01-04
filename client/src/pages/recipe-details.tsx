@@ -104,7 +104,7 @@ export default function RecipeDetails() {
         {/* Header Image */}
         <div className="relative h-[400px] w-full rounded-3xl overflow-hidden mb-8 shadow-2xl group">
           <img 
-            src={recipe.imageUrl || 'https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&q=80&w=800'} 
+            src={recipe.imageUrl || `https://source.unsplash.com/800x600/?food,dish&sig=${recipe.id}`} 
             alt={recipe.title} 
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
           />

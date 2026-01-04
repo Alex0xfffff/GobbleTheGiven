@@ -35,12 +35,6 @@ export interface UserStats {
   weeklyActivity: { day: string; count: number }[];
 }
 
-const RECIPE_IMAGES: Record<string, string> = {
-  'Простой': 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&q=80&w=800',
-  'Интересный': 'https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&q=80&w=800',
-  'Экзотический': 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&q=80&w=800',
-};
-
 export async function generateRecipes(ingredients: string[]): Promise<Recipe[]> {
   const response = await fetch('/api/generate-recipes', {
     method: 'POST',
@@ -53,10 +47,7 @@ export async function generateRecipes(ingredients: string[]): Promise<Recipe[]> 
   }
   
   const data = await response.json();
-  return data.recipes.map((r: Recipe) => ({
-    ...r,
-    imageUrl: r.imageUrl || RECIPE_IMAGES[r.category] || RECIPE_IMAGES['Интересный'],
-  }));
+  return data.recipes;
 }
 
 export async function getRecipe(id: number): Promise<Recipe> {
@@ -66,11 +57,7 @@ export async function getRecipe(id: number): Promise<Recipe> {
     throw new Error('Recipe not found');
   }
   
-  const recipe = await response.json();
-  return {
-    ...recipe,
-    imageUrl: recipe.imageUrl || RECIPE_IMAGES[recipe.category] || RECIPE_IMAGES['Интересный'],
-  };
+  return response.json();
 }
 
 export async function getRecentRecipes(): Promise<Recipe[]> {
@@ -81,10 +68,7 @@ export async function getRecentRecipes(): Promise<Recipe[]> {
   }
   
   const data = await response.json();
-  return data.recipes.map((r: Recipe) => ({
-    ...r,
-    imageUrl: r.imageUrl || RECIPE_IMAGES[r.category] || RECIPE_IMAGES['Интересный'],
-  }));
+  return data.recipes;
 }
 
 export async function rateRecipe(recipeId: number, stars: number, comment?: string): Promise<Rating> {

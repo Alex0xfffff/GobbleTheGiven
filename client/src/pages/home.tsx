@@ -42,7 +42,7 @@ export default function Home() {
               </p>
               <div className="flex flex-wrap gap-3 justify-center md:justify-start">
                 <div className="flex items-center gap-2 text-sm bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 px-3 py-1.5 rounded-full">
-                  <span>🍳</span> 6 рецептов за раз
+                  <span>🍳</span> 9 рецептов за раз
                 </div>
                 <div className="flex items-center gap-2 text-sm bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300 px-3 py-1.5 rounded-full">
                   <span>📊</span> КБЖУ на 100г

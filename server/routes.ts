@@ -25,10 +25,10 @@ export async function registerRoutes(
       
       const prompt = `Ты - профессиональный шеф-повар. Пользователь имеет следующие ингредиенты: ${ingredients.join(", ")}.
 
-Сгенерируй 6 рецептов в разных категориях (по 2 в каждой):
-1. "Простой" (2 рецепта) - используй ТОЛЬКО перечисленные ингредиенты (можно добавить соль, перец, масло)
-2. "Интересный" (2 рецепта) - добавь 2-3 распространённых ингредиента, которые есть в большинстве холодильников
-3. "Экзотический" (2 рецепта) - создай необычное, креативное блюдо с добавлением интересных ингредиентов
+Сгенерируй 9 рецептов в разных категориях (по 3 в каждой):
+1. "Простой" (3 рецепта) - используй ТОЛЬКО перечисленные ингредиенты (можно добавить соль, перец, масло)
+2. "Интересный" (3 рецепта) - добавь 2-3 распространённых ингредиента, которые есть в большинстве холодильников
+3. "Экзотический" (3 рецепта) - создай необычное, креативное блюдо с добавлением интересных ингредиентов
 
 Для каждого рецепта верни JSON объект:
 {
@@ -45,7 +45,8 @@ export async function registerRoutes(
       "fat": 15,
       "carbs": 30,
       "tips": "Совет по приготовлению",
-      "substitutions": "Чем можно заменить ингредиенты"
+      "substitutions": "Чем можно заменить ингредиенты",
+      "imageKeyword": "одно английское слово для поиска фото блюда (например: pasta, salad, steak, soup, omelette)"
     }
   ]
 }
@@ -59,7 +60,7 @@ export async function registerRoutes(
           { role: "user", content: prompt }
         ],
         temperature: 0.8,
-        max_tokens: 6000,
+        max_tokens: 8000,
       });
 
       const responseText = completion.choices[0]?.message?.content || "{}";
@@ -75,6 +76,9 @@ export async function registerRoutes(
 
       const savedRecipes = [];
       for (const recipe of parsed.recipes || []) {
+        const keyword = recipe.imageKeyword || 'food';
+        const imageUrl = `https://source.unsplash.com/800x600/?${encodeURIComponent(keyword)},dish,food&sig=${Date.now()}-${Math.random()}`;
+        
         const saved = await storage.createRecipe({
           title: recipe.title,
           description: recipe.description,
@@ -88,7 +92,7 @@ export async function registerRoutes(
           carbs: recipe.carbs || 30,
           tips: recipe.tips || null,
           substitutions: recipe.substitutions || null,
-          imageUrl: null,
+          imageUrl: imageUrl,
           sourceIngredients: ingredients,
         });
         savedRecipes.push(saved);
