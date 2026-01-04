@@ -11,12 +11,8 @@ export default function Home() {
 
   const handleSearch = async (ingredients: string[]) => {
     setIsLoading(true);
-    // Simulate a small delay before navigating to feel "app-like"
-    setTimeout(() => {
-      // Encode ingredients in URL to pass to results page
-      const query = encodeURIComponent(ingredients.join(','));
-      setLocation(`/results?ingredients=${query}`);
-    }, 500);
+    const query = encodeURIComponent(ingredients.join(','));
+    setLocation(`/results?ingredients=${query}`);
   };
 
   return (
@@ -24,7 +20,6 @@ export default function Home() {
       <div className="flex flex-col items-center gap-12 pb-12">
         {/* Hero Section */}
         <section className="w-full relative rounded-3xl overflow-hidden min-h-[500px] flex items-center justify-center text-center shadow-2xl">
-          {/* Background Image with Overlay */}
           <div className="absolute inset-0 z-0">
             <img 
               src={heroImage} 
@@ -35,7 +30,6 @@ export default function Home() {
             <div className="absolute inset-0 backdrop-blur-[2px]" />
           </div>
 
-          {/* Content */}
           <div className="relative z-10 max-w-4xl px-4 space-y-6">
             <motion.div
               initial={{ opacity: 0, y: 30 }}
@@ -49,24 +43,38 @@ export default function Home() {
                 </span>
               </h1>
               <p className="text-xl text-gray-200 max-w-2xl mx-auto font-light">
-                Умный поиск рецептов на основе ваших ингредиентов. 
+                Умный AI-повар создаёт уникальные рецепты на основе ваших ингредиентов. 
                 Никаких походов в магазин — только вкусная еда.
               </p>
             </motion.div>
           </div>
         </section>
 
-        {/* Input Section */}
-        <section className="w-full max-w-3xl -mt-24 relative z-20 px-4">
+        {/* Input Section with Mascot */}
+        <section className="w-full max-w-4xl -mt-24 relative z-20 px-4">
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: 0.4, duration: 0.5 }}
-            className="bg-card p-8 rounded-3xl shadow-xl border border-border/50 backdrop-blur-xl bg-card/95"
+            className="bg-card p-8 rounded-3xl shadow-xl border border-border/50 backdrop-blur-xl bg-card/95 relative"
           >
+            {/* Mascot */}
+            <motion.div
+              initial={{ opacity: 0, x: 50, rotate: 5 }}
+              animate={{ opacity: 1, x: 0, rotate: 0 }}
+              transition={{ delay: 0.6, duration: 0.5 }}
+              className="absolute -top-16 -right-8 md:-right-16 w-32 md:w-40 hidden sm:block"
+            >
+              <img 
+                src="/mascot.jpg" 
+                alt="Маскот ЖриЧеДали" 
+                className="w-full h-auto drop-shadow-2xl"
+              />
+            </motion.div>
+
             <div className="text-center mb-6">
               <h2 className="text-2xl font-bold mb-2">Что у вас в холодильнике?</h2>
-              <p className="text-muted-foreground">Введите ингредиенты, а мы придумаем рецепт</p>
+              <p className="text-muted-foreground">Голод не тётка! Введите ингредиенты — AI придумает рецепт</p>
             </div>
             
             <IngredientInput onSearch={handleSearch} isLoading={isLoading} />
@@ -85,9 +93,9 @@ export default function Home() {
         {/* Features Grid */}
         <section className="grid md:grid-cols-3 gap-8 w-full max-w-6xl px-4 mt-8">
           {[
-            { title: 'AI Шеф', desc: 'Генерирует уникальные рецепты специально под ваш набор продуктов.', icon: '🤖' },
-            { title: 'Экономия', desc: 'Используйте все продукты без остатка. Ноль отходов.', icon: '💰' },
-            { title: 'Здоровье', desc: 'Считаем калории и подбираем здоровые альтернативы.', icon: '🥗' },
+            { title: 'AI Шеф', desc: 'GPT-4 создаёт уникальные рецепты с КБЖУ специально под ваш набор продуктов.', icon: '🤖' },
+            { title: '3 Категории', desc: 'Простые, интересные и экзотические блюда на любой вкус.', icon: '🍳' },
+            { title: 'Здоровье', desc: 'Полная информация о калориях, белках, жирах и углеводах.', icon: '🥗' },
           ].map((feature, i) => (
             <motion.div
               key={i}
@@ -95,7 +103,7 @@ export default function Home() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: i * 0.2 }}
-              className="bg-white p-6 rounded-2xl shadow-sm border hover:shadow-md transition-shadow"
+              className="bg-white dark:bg-card p-6 rounded-2xl shadow-sm border hover:shadow-md transition-shadow"
             >
               <div className="text-4xl mb-4">{feature.icon}</div>
               <h3 className="text-xl font-bold mb-2 font-serif">{feature.title}</h3>

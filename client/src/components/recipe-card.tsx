@@ -1,4 +1,4 @@
-import { Recipe } from '@/lib/mock-api';
+import { type Recipe } from '@/lib/api';
 import { Clock, Flame, ChefHat, ArrowRight } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -10,6 +10,12 @@ interface RecipeCardProps {
   recipe: Recipe;
   index: number;
 }
+
+const categoryColors: Record<string, string> = {
+  'Простой': 'bg-green-500/90',
+  'Интересный': 'bg-blue-500/90',
+  'Экзотический': 'bg-purple-500/90',
+};
 
 export function RecipeCard({ recipe, index }: RecipeCardProps) {
   return (
@@ -23,24 +29,15 @@ export function RecipeCard({ recipe, index }: RecipeCardProps) {
         <Card className="h-full overflow-hidden cursor-pointer group border-transparent hover:border-primary/20 hover:shadow-lg transition-all duration-300">
           <div className="relative aspect-[4/3] overflow-hidden">
             <img 
-              src={recipe.image} 
+              src={recipe.imageUrl || 'https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&q=80&w=800'} 
               alt={recipe.title} 
               className="object-cover w-full h-full transition-transform duration-500 group-hover:scale-105"
             />
-            <div className="absolute top-2 right-2 flex gap-1">
-              {recipe.tags.slice(0, 2).map(tag => (
-                <Badge key={tag} variant="secondary" className="backdrop-blur-md bg-secondary/90 text-white border-0">
-                  {tag}
-                </Badge>
-              ))}
+            <div className="absolute top-2 right-2">
+              <Badge className={`${categoryColors[recipe.category] || 'bg-secondary/90'} text-white border-0`}>
+                {recipe.category}
+              </Badge>
             </div>
-            {recipe.isAiGenerated && (
-              <div className="absolute bottom-2 left-2">
-                 <Badge variant="default" className="bg-primary/90 text-white border-0 gap-1">
-                    <ChefHat className="w-3 h-3" /> AI Шеф
-                 </Badge>
-              </div>
-            )}
           </div>
           
           <CardHeader className="p-4 pb-2">
@@ -62,6 +59,13 @@ export function RecipeCard({ recipe, index }: RecipeCardProps) {
                 <Flame className="w-4 h-4 text-orange-500" />
                 <span>{recipe.calories} ккал</span>
               </div>
+            </div>
+            
+            {/* КБЖУ */}
+            <div className="mt-3 flex gap-2 text-xs">
+              <span className="bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 px-2 py-0.5 rounded">Б: {recipe.protein}г</span>
+              <span className="bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300 px-2 py-0.5 rounded">Ж: {recipe.fat}г</span>
+              <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 px-2 py-0.5 rounded">У: {recipe.carbs}г</span>
             </div>
           </CardContent>
           

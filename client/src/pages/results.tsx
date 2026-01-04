@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useSearch } from 'wouter';
 import { Layout } from '@/components/layout';
-import { searchRecipes, Recipe } from '@/lib/mock-api';
+import { generateRecipes, type Recipe } from '@/lib/api';
 import { RecipeCard } from '@/components/recipe-card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ArrowLeft, Sparkles, Filter } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export default function Results() {
   const [location, setLocation] = useLocation();
@@ -17,6 +18,8 @@ export default function Results() {
 
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [activeCategory, setActiveCategory] = useState<string>('all');
 
   useEffect(() => {
     if (ingredients.length === 0) {
@@ -26,11 +29,13 @@ export default function Results() {
 
     const fetchRecipes = async () => {
       setLoading(true);
+      setError(null);
       try {
-        const data = await searchRecipes(ingredients);
+        const data = await generateRecipes(ingredients);
         setRecipes(data);
-      } catch (error) {
-        console.error("Failed to fetch recipes", error);
+      } catch (err) {
+        console.error("Failed to generate recipes", err);
+        setError("Не удалось сгенерировать рецепты. Попробуйте ещё раз.");
       } finally {
         setLoading(false);
       }
@@ -38,6 +43,18 @@ export default function Results() {
 
     fetchRecipes();
   }, [ingredientsStr, setLocation]);
+
+  const filteredRecipes = activeCategory === 'all' 
+    ? recipes 
+    : recipes.filter(r => r.category === activeCategory);
+
+  const categories = ['all', 'Простой', 'Интересный', 'Экзотический'];
+  const categoryLabels: Record<string, string> = {
+    'all': 'Все',
+    'Простой': 'Простые',
+    'Интересный': 'Интересные',
+    'Экзотический': 'Экзотические'
+  };
 
   return (
     <Layout>
@@ -60,48 +77,67 @@ export default function Results() {
               На основе: <span className="font-medium text-foreground">{ingredients.join(', ')}</span>
             </p>
           </div>
-          
-          <Button variant="outline" className="gap-2">
-            <Filter className="w-4 h-4" />
-            Фильтры
-          </Button>
         </div>
+
+        {/* Category Tabs */}
+        {!loading && recipes.length > 0 && (
+          <Tabs value={activeCategory} onValueChange={setActiveCategory}>
+            <TabsList className="grid w-full max-w-md grid-cols-4">
+              {categories.map(cat => (
+                <TabsTrigger key={cat} value={cat} className="text-xs sm:text-sm">
+                  {categoryLabels[cat]}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        )}
 
         {/* Results Grid */}
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-              <div key={i} className="space-y-4">
-                <Skeleton className="h-48 w-full rounded-xl" />
-                <div className="space-y-2">
-                  <Skeleton className="h-4 w-3/4" />
-                  <Skeleton className="h-4 w-1/2" />
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <div className="space-y-6">
             <motion.div 
-              layout 
-              className="col-span-full mb-4 bg-primary/5 border border-primary/20 p-4 rounded-xl flex items-center gap-4 text-primary"
+              className="bg-primary/5 border border-primary/20 p-4 rounded-xl flex items-center gap-4 text-primary"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
             >
-              <Sparkles className="h-6 w-6" />
+              <Sparkles className="h-6 w-6 animate-pulse" />
               <div>
-                <p className="font-bold">AI Совет:</p>
-                <p className="text-sm opacity-90">Добавьте немного чеснока к этим ингредиентам для усиления аромата!</p>
+                <p className="font-bold">AI Шеф готовит...</p>
+                <p className="text-sm opacity-90">Создаём уникальные рецепты из ваших ингредиентов. Это займёт 10-15 секунд.</p>
               </div>
             </motion.div>
-            
-            {recipes.map((recipe, index) => (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="space-y-4">
+                  <Skeleton className="h-48 w-full rounded-xl" />
+                  <div className="space-y-2">
+                    <Skeleton className="h-4 w-3/4" />
+                    <Skeleton className="h-4 w-1/2" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : error ? (
+          <div className="text-center py-20">
+            <p className="text-xl text-destructive mb-4">{error}</p>
+            <Button onClick={() => window.location.reload()}>Попробовать снова</Button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredRecipes.map((recipe, index) => (
               <RecipeCard key={recipe.id} recipe={recipe} index={index} />
             ))}
           </div>
         )}
 
-        {!loading && recipes.length === 0 && (
+        {!loading && !error && filteredRecipes.length === 0 && recipes.length > 0 && (
+          <div className="text-center py-10">
+            <p className="text-muted-foreground">Нет рецептов в этой категории</p>
+          </div>
+        )}
+
+        {!loading && recipes.length === 0 && !error && (
           <div className="text-center py-20">
             <p className="text-xl text-muted-foreground">Мы не нашли рецептов с этими ингредиентами :(</p>
             <Button className="mt-4" onClick={() => setLocation('/')}>Попробовать другие ингредиенты</Button>

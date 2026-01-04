@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Layout } from '@/components/layout';
-import { getUserStats, UserStats } from '@/lib/mock-api';
+import { getUserStats, type UserStats } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip } from 'recharts';
 import { Loader2, TrendingUp, Award, Calendar } from 'lucide-react';
@@ -8,16 +8,29 @@ import { motion } from 'framer-motion';
 
 export default function Stats() {
   const [stats, setStats] = useState<UserStats | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    getUserStats().then(setStats);
+    getUserStats()
+      .then(setStats)
+      .finally(() => setLoading(false));
   }, []);
 
-  if (!stats) {
+  if (loading) {
     return (
       <Layout>
         <div className="flex justify-center items-center h-[50vh]">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        </div>
+      </Layout>
+    );
+  }
+
+  if (!stats) {
+    return (
+      <Layout>
+        <div className="text-center py-20">
+          <p className="text-muted-foreground">Не удалось загрузить статистику</p>
         </div>
       </Layout>
     );
@@ -45,7 +58,7 @@ export default function Stats() {
               </CardHeader>
               <CardContent>
                 <div className="text-3xl font-bold">{stats.recipesGenerated}</div>
-                <p className="text-xs text-muted-foreground mt-1">+12% за последний месяц</p>
+                <p className="text-xs text-muted-foreground mt-1">Всего создано AI</p>
               </CardContent>
             </Card>
           </motion.div>
@@ -61,8 +74,10 @@ export default function Stats() {
                 <Award className="h-4 w-4 text-primary" />
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-bold">{stats.averageRating}</div>
-                <p className="text-xs text-muted-foreground mt-1">Вы гурман!</p>
+                <div className="text-3xl font-bold">{stats.averageRating || '—'}</div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {stats.totalRatings > 0 ? `На основе ${stats.totalRatings} оценок` : 'Оцените рецепты!'}
+                </p>
               </CardContent>
             </Card>
           </motion.div>
@@ -74,12 +89,12 @@ export default function Stats() {
           >
             <Card>
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">Активных Дней</CardTitle>
+                <CardTitle className="text-sm font-medium text-muted-foreground">Всего Оценок</CardTitle>
                 <Calendar className="h-4 w-4 text-primary" />
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-bold">14</div>
-                <p className="text-xs text-muted-foreground mt-1">Серия продолжается!</p>
+                <div className="text-3xl font-bold">{stats.totalRatings}</div>
+                <p className="text-xs text-muted-foreground mt-1">Вы активный пользователь!</p>
               </CardContent>
             </Card>
           </motion.div>
@@ -94,36 +109,44 @@ export default function Stats() {
           >
             <Card className="h-[400px]">
               <CardHeader>
-                <CardTitle>Любимые Кухни</CardTitle>
+                <CardTitle>Категории Рецептов</CardTitle>
                 <CardDescription>Что вы готовите чаще всего</CardDescription>
               </CardHeader>
               <CardContent className="h-[300px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={stats.favoriteCuisines}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={60}
-                      outerRadius={100}
-                      paddingAngle={5}
-                      dataKey="count"
-                    >
-                      {stats.favoriteCuisines.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} strokeWidth={0} />
+                {stats.favoriteCuisines.length > 0 ? (
+                  <>
+                    <ResponsiveContainer width="100%" height="80%">
+                      <PieChart>
+                        <Pie
+                          data={stats.favoriteCuisines}
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={60}
+                          outerRadius={100}
+                          paddingAngle={5}
+                          dataKey="count"
+                        >
+                          {stats.favoriteCuisines.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={entry.color} strokeWidth={0} />
+                          ))}
+                        </Pie>
+                        <Tooltip />
+                      </PieChart>
+                    </ResponsiveContainer>
+                    <div className="flex justify-center gap-4 text-sm flex-wrap">
+                      {stats.favoriteCuisines.map(c => (
+                        <div key={c.name} className="flex items-center gap-1">
+                          <div className="w-3 h-3 rounded-full" style={{ backgroundColor: c.color }} />
+                          <span>{c.name}</span>
+                        </div>
                       ))}
-                    </Pie>
-                    <Tooltip />
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="flex justify-center gap-4 text-sm">
-                  {stats.favoriteCuisines.map(c => (
-                    <div key={c.name} className="flex items-center gap-1">
-                      <div className="w-3 h-3 rounded-full" style={{ backgroundColor: c.color }} />
-                      <span>{c.name}</span>
                     </div>
-                  ))}
-                </div>
+                  </>
+                ) : (
+                  <div className="h-full flex items-center justify-center text-muted-foreground">
+                    Создайте рецепты чтобы увидеть статистику
+                  </div>
+                )}
               </CardContent>
             </Card>
           </motion.div>
