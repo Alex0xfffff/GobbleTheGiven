@@ -91,7 +91,7 @@ export async function registerRoutes(
             
             try {
               const imagePrompt = recipe.imagePrompt || `Professional food photography of ${recipe.title}, delicious plated dish, restaurant quality`;
-              const imageBuffer = await generateImageBuffer(imagePrompt, "512x512");
+              const imageBuffer = await generateImageBuffer(imagePrompt, "1024x1024");
               const filename = `recipe-${Date.now()}-${index}.png`;
               const filepath = path.join(imagesDir, filename);
               fs.writeFileSync(filepath, imageBuffer);
