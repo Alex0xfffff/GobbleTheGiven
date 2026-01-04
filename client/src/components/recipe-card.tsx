@@ -29,7 +29,7 @@ export function RecipeCard({ recipe, index }: RecipeCardProps) {
         <Card className="h-full overflow-hidden cursor-pointer group border-transparent hover:border-primary/20 hover:shadow-lg transition-all duration-300">
           <div className="relative aspect-[4/3] overflow-hidden">
             <img 
-              src={recipe.imageUrl || `https://source.unsplash.com/800x600/?food,dish&sig=${recipe.id}`} 
+              src={recipe.imageUrl || 'https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&cs=tinysrgb&w=800'} 
               alt={recipe.title} 
               className="object-cover w-full h-full transition-transform duration-500 group-hover:scale-105"
             />

@@ -74,10 +74,34 @@ export async function registerRoutes(
         return res.status(500).json({ error: "Failed to parse recipe response" });
       }
 
+      const foodImages: Record<string, string> = {
+        'chicken': 'https://images.pexels.com/photos/2338407/pexels-photo-2338407.jpeg?auto=compress&cs=tinysrgb&w=800',
+        'soup': 'https://images.pexels.com/photos/539451/pexels-photo-539451.jpeg?auto=compress&cs=tinysrgb&w=800',
+        'salad': 'https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&cs=tinysrgb&w=800',
+        'pasta': 'https://images.pexels.com/photos/1437267/pexels-photo-1437267.jpeg?auto=compress&cs=tinysrgb&w=800',
+        'steak': 'https://images.pexels.com/photos/1251208/pexels-photo-1251208.jpeg?auto=compress&cs=tinysrgb&w=800',
+        'rice': 'https://images.pexels.com/photos/723198/pexels-photo-723198.jpeg?auto=compress&cs=tinysrgb&w=800',
+        'pilaf': 'https://images.pexels.com/photos/5409020/pexels-photo-5409020.jpeg?auto=compress&cs=tinysrgb&w=800',
+        'roasted': 'https://images.pexels.com/photos/2673353/pexels-photo-2673353.jpeg?auto=compress&cs=tinysrgb&w=800',
+        'grilled': 'https://images.pexels.com/photos/410648/pexels-photo-410648.jpeg?auto=compress&cs=tinysrgb&w=800',
+        'stew': 'https://images.pexels.com/photos/6941015/pexels-photo-6941015.jpeg?auto=compress&cs=tinysrgb&w=800',
+        'curry': 'https://images.pexels.com/photos/2474661/pexels-photo-2474661.jpeg?auto=compress&cs=tinysrgb&w=800',
+        'teriyaki': 'https://images.pexels.com/photos/2098085/pexels-photo-2098085.jpeg?auto=compress&cs=tinysrgb&w=800',
+        'mashed': 'https://images.pexels.com/photos/5848086/pexels-photo-5848086.jpeg?auto=compress&cs=tinysrgb&w=800',
+        'saffron': 'https://images.pexels.com/photos/6294362/pexels-photo-6294362.jpeg?auto=compress&cs=tinysrgb&w=800',
+        'pineapple': 'https://images.pexels.com/photos/699953/pexels-photo-699953.jpeg?auto=compress&cs=tinysrgb&w=800',
+        'coconut': 'https://images.pexels.com/photos/725992/pexels-photo-725992.jpeg?auto=compress&cs=tinysrgb&w=800',
+        'braised': 'https://images.pexels.com/photos/5419336/pexels-photo-5419336.jpeg?auto=compress&cs=tinysrgb&w=800',
+        'omelette': 'https://images.pexels.com/photos/3026805/pexels-photo-3026805.jpeg?auto=compress&cs=tinysrgb&w=800',
+        'sandwich': 'https://images.pexels.com/photos/1647163/pexels-photo-1647163.jpeg?auto=compress&cs=tinysrgb&w=800',
+        'pizza': 'https://images.pexels.com/photos/2147491/pexels-photo-2147491.jpeg?auto=compress&cs=tinysrgb&w=800',
+        'default': 'https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&cs=tinysrgb&w=800',
+      };
+
       const savedRecipes = [];
       for (const recipe of parsed.recipes || []) {
-        const keyword = recipe.imageKeyword || 'food';
-        const imageUrl = `https://source.unsplash.com/800x600/?${encodeURIComponent(keyword)},dish,food&sig=${Date.now()}-${Math.random()}`;
+        const keyword = (recipe.imageKeyword || 'default').toLowerCase();
+        const imageUrl = foodImages[keyword] || foodImages['default'];
         
         const saved = await storage.createRecipe({
           title: recipe.title,
