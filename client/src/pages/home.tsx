@@ -1,13 +1,14 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useLocation } from 'wouter';
 import { Layout } from '@/components/layout';
-import { IngredientInput } from '@/components/ingredient-input';
+import { IngredientInput, IngredientInputRef } from '@/components/ingredient-input';
 import { motion } from 'framer-motion';
 import heroImage from '@assets/generated_images/fresh_culinary_ingredients_on_wooden_table_top_down_view.png';
 
 export default function Home() {
   const [, setLocation] = useLocation();
   const [isLoading, setIsLoading] = useState(false);
+  const ingredientInputRef = useRef<IngredientInputRef>(null);
 
   const handleSearch = async (ingredients: string[]) => {
     setIsLoading(true);
@@ -15,10 +16,14 @@ export default function Home() {
     setLocation(`/results?ingredients=${query}`);
   };
 
+  const handlePopularClick = (tag: string) => {
+    ingredientInputRef.current?.addIngredientExternal(tag);
+  };
+
   return (
     <Layout>
       <div className="flex flex-col items-center gap-12 pb-12">
-        {/* Hero Section */}
+        {/* Hero Section with Mascot */}
         <section className="w-full relative rounded-3xl overflow-hidden min-h-[500px] flex items-center justify-center text-center shadow-2xl">
           <div className="absolute inset-0 z-0">
             <img 
@@ -30,7 +35,21 @@ export default function Home() {
             <div className="absolute inset-0 backdrop-blur-[2px]" />
           </div>
 
-          <div className="relative z-10 max-w-4xl px-4 space-y-6">
+          {/* Large Mascot on the right side of hero */}
+          <motion.div
+            initial={{ opacity: 0, x: 100 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.5, duration: 0.8 }}
+            className="absolute right-4 md:right-12 bottom-4 md:bottom-8 w-48 md:w-72 lg:w-80 z-10 hidden md:block"
+          >
+            <img 
+              src="/mascot.jpg" 
+              alt="Маскот ЖриЧеДали" 
+              className="w-full h-auto drop-shadow-2xl"
+            />
+          </motion.div>
+
+          <div className="relative z-10 max-w-3xl px-4 space-y-6">
             <motion.div
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
@@ -50,41 +69,31 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Input Section with Mascot */}
-        <section className="w-full max-w-4xl -mt-24 relative z-20 px-4">
+        {/* Input Section */}
+        <section className="w-full max-w-3xl -mt-24 relative z-20 px-4">
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: 0.4, duration: 0.5 }}
-            className="bg-card p-8 rounded-3xl shadow-xl border border-border/50 backdrop-blur-xl bg-card/95 relative"
+            className="bg-card p-8 rounded-3xl shadow-xl border border-border/50 backdrop-blur-xl bg-card/95"
           >
-            {/* Mascot */}
-            <motion.div
-              initial={{ opacity: 0, x: 50, rotate: 5 }}
-              animate={{ opacity: 1, x: 0, rotate: 0 }}
-              transition={{ delay: 0.6, duration: 0.5 }}
-              className="absolute -top-16 -right-8 md:-right-16 w-32 md:w-40 hidden sm:block"
-            >
-              <img 
-                src="/mascot.jpg" 
-                alt="Маскот ЖриЧеДали" 
-                className="w-full h-auto drop-shadow-2xl"
-              />
-            </motion.div>
-
             <div className="text-center mb-6">
               <h2 className="text-2xl font-bold mb-2">Что у вас в холодильнике?</h2>
               <p className="text-muted-foreground">Голод не тётка! Введите ингредиенты — AI придумает рецепт</p>
             </div>
             
-            <IngredientInput onSearch={handleSearch} isLoading={isLoading} />
+            <IngredientInput ref={ingredientInputRef} onSearch={handleSearch} isLoading={isLoading} />
             
-            <div className="mt-8 flex flex-wrap justify-center gap-4 text-sm text-muted-foreground">
+            <div className="mt-8 flex flex-wrap justify-center gap-3 text-sm text-muted-foreground">
               <span>Популярное:</span>
-              {['Курица', 'Паста', 'Картофель', 'Яйца'].map(tag => (
-                <span key={tag} className="text-primary font-medium cursor-pointer hover:underline">
-                  {tag}
-                </span>
+              {['Курица', 'Паста', 'Картофель', 'Яйца', 'Рис', 'Томаты'].map(tag => (
+                <button 
+                  key={tag} 
+                  onClick={() => handlePopularClick(tag)}
+                  className="text-primary font-medium cursor-pointer hover:underline bg-primary/10 px-3 py-1 rounded-full hover:bg-primary/20 transition-colors"
+                >
+                  + {tag}
+                </button>
               ))}
             </div>
           </motion.div>

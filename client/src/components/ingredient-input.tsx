@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useImperativeHandle, forwardRef } from 'react';
 import { X, Plus, Search, Sparkles, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -15,24 +15,47 @@ interface IngredientInputProps {
   initialIngredients?: string[];
   onSearch: (ingredients: string[]) => void;
   isLoading?: boolean;
+  onIngredientsChange?: (ingredients: string[]) => void;
 }
 
-export function IngredientInput({ initialIngredients = [], onSearch, isLoading }: IngredientInputProps) {
+export interface IngredientInputRef {
+  addIngredientExternal: (ingredient: string) => void;
+}
+
+export const IngredientInput = forwardRef<IngredientInputRef, IngredientInputProps>(
+  ({ initialIngredients = [], onSearch, isLoading, onIngredientsChange }, ref) => {
   const [inputValue, setInputValue] = useState('');
   const [ingredients, setIngredients] = useState<string[]>(initialIngredients);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const addIngredient = () => {
-    if (inputValue.trim() && !ingredients.includes(inputValue.trim())) {
-      setIngredients([...ingredients, inputValue.trim()]);
-      setInputValue('');
+  const addIngredientInternal = (ingredient: string) => {
+    if (ingredient.trim() && !ingredients.includes(ingredient.trim())) {
+      const newIngredients = [...ingredients, ingredient.trim()];
+      setIngredients(newIngredients);
       popSound.play();
+      onIngredientsChange?.(newIngredients);
+      return true;
+    }
+    return false;
+  };
+
+  const addIngredient = () => {
+    if (addIngredientInternal(inputValue)) {
+      setInputValue('');
       inputRef.current?.focus();
     }
   };
 
+  useImperativeHandle(ref, () => ({
+    addIngredientExternal: (ingredient: string) => {
+      addIngredientInternal(ingredient);
+    }
+  }));
+
   const removeIngredient = (ingredient: string) => {
-    setIngredients(ingredients.filter((i) => i !== ingredient));
+    const newIngredients = ingredients.filter((i) => i !== ingredient);
+    setIngredients(newIngredients);
+    onIngredientsChange?.(newIngredients);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -48,7 +71,6 @@ export function IngredientInput({ initialIngredients = [], onSearch, isLoading }
     }
   };
 
-  // Mock auto-suggestions
   const suggestions = ['Курица', 'Рис', 'Томаты', 'Лук', 'Яйца', 'Картофель', 'Сыр', 'Молоко'].filter(
     s => s.toLowerCase().includes(inputValue.toLowerCase()) && !ingredients.includes(s) && inputValue.length > 0
   );
@@ -81,7 +103,6 @@ export function IngredientInput({ initialIngredients = [], onSearch, isLoading }
           </Button>
         </div>
 
-        {/* Suggestions Dropdown */}
         <AnimatePresence>
           {suggestions.length > 0 && (
             <motion.div
@@ -95,8 +116,8 @@ export function IngredientInput({ initialIngredients = [], onSearch, isLoading }
                   key={suggestion}
                   className="w-full text-left px-4 py-2 hover:bg-muted transition-colors flex items-center gap-2"
                   onClick={() => {
-                    setInputValue(suggestion);
-                    // Usually we would add it directly, but let's let the user confirm or edit
+                    addIngredientInternal(suggestion);
+                    setInputValue('');
                     inputRef.current?.focus();
                   }}
                 >
@@ -109,7 +130,6 @@ export function IngredientInput({ initialIngredients = [], onSearch, isLoading }
         </AnimatePresence>
       </div>
 
-      {/* Chips Area */}
       <div className="min-h-[60px] p-4 bg-muted/30 rounded-xl border border-dashed border-muted-foreground/20 flex flex-wrap gap-2 transition-all">
         <AnimatePresence mode="popLayout">
           {ingredients.length === 0 && (
@@ -169,4 +189,6 @@ export function IngredientInput({ initialIngredients = [], onSearch, isLoading }
       </Button>
     </div>
   );
-}
+});
+
+IngredientInput.displayName = 'IngredientInput';
