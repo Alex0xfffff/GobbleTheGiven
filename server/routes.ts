@@ -357,6 +357,16 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/ratings/recent", async (req: Request, res: Response) => {
+    try {
+      const recentRatings = await storage.getRecentRatings(5);
+      res.json({ ratings: recentRatings });
+    } catch (error) {
+      console.error("Error fetching recent ratings:", error);
+      res.status(500).json({ error: "Failed to fetch ratings" });
+    }
+  });
+
   app.post("/api/feedback", async (req: Request, res: Response) => {
     const { recipeId, feedback } = req.body;
     console.log("AI Improvement Feedback:", { recipeId, feedback });

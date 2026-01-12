@@ -1,30 +1,42 @@
 import { Layout } from '@/components/layout';
-import { getUserStats, getUserRatings, type UserStats, type UserRating } from '@/lib/api';
+import { getUserStats, getUserRatings, getRecentRatings, type UserStats, type UserRating, type RecentRating } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip } from 'recharts';
 import { Loader2, TrendingUp, Award, Calendar, Star, MessageSquare } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Link } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '@/contexts/auth-context';
 
 export default function Stats() {
+  const { user } = useAuth();
+  const isLoggedIn = !!user;
+
   const { data: stats, isLoading: statsLoading } = useQuery<UserStats>({
     queryKey: ["/api/stats"],
     queryFn: getUserStats,
   });
 
-  const { data: ratings = [], isLoading: ratingsLoading } = useQuery<UserRating[]>({
+  const { data: userRatings = [], isLoading: userRatingsLoading } = useQuery<UserRating[]>({
     queryKey: ["/api/ratings/me"],
     queryFn: getUserRatings,
+    enabled: isLoggedIn,
   });
 
-  const loading = statsLoading || ratingsLoading;
+  const { data: recentRatings = [], isLoading: recentRatingsLoading } = useQuery<RecentRating[]>({
+    queryKey: ["/api/ratings/recent"],
+    queryFn: getRecentRatings,
+    enabled: !isLoggedIn,
+  });
+
+  const ratings = isLoggedIn ? userRatings : recentRatings;
+  const loading = statsLoading || (isLoggedIn ? userRatingsLoading : recentRatingsLoading);
 
   if (loading) {
     return (
       <Layout>
         <div className="flex justify-center items-center h-[50vh]">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+          <Loader2 className="w-8 h-8 animate-spin text-primary" data-testid="loader-stats" />
         </div>
       </Layout>
     );
@@ -40,12 +52,35 @@ export default function Stats() {
     );
   }
 
+  const pageTitle = isLoggedIn ? "Ваша Кулинарная Статистика" : "Кулинарная Статистика";
+  const pageSubtitle = isLoggedIn 
+    ? "Отслеживайте свои достижения и вкусовые предпочтения" 
+    : "Общая статистика системы";
+
+  const recipesSubtitle = isLoggedIn ? "Сгенерировано AI для вас" : "Всего в системе";
+  const ratingsSubtitle = isLoggedIn ? "Рецептов оценено" : "Всего оценок в системе";
+
+  const cuisineTitle = isLoggedIn ? "Приготовленные Рецепты" : "Популярные Категории";
+  const cuisineSubtitle = isLoggedIn ? "Категории оценённых вами блюд" : "Категории оценённых блюд";
+  const cuisineEmpty = isLoggedIn 
+    ? "Оцените рецепты, чтобы увидеть\nваши кулинарные предпочтения" 
+    : "Пока нет оценённых рецептов";
+
+  const activityTitle = "Активность по Дням";
+  const activitySubtitle = isLoggedIn ? "Сколько раз вы использовали AI" : "Использование AI в системе";
+
+  const reviewsTitle = isLoggedIn ? "Мои Отзывы" : "Последние Отзывы";
+  const reviewsSubtitle = isLoggedIn ? "История ваших оценок рецептов" : "Последние оценки в системе";
+  const reviewsEmpty = isLoggedIn 
+    ? { title: "Вы еще не оставляли отзывов", subtitle: "Оцените рецепты чтобы они появились здесь" }
+    : { title: "Пока нет отзывов", subtitle: "Будьте первым кто оценит рецепт!" };
+
   return (
     <Layout>
       <div className="max-w-6xl mx-auto space-y-8">
         <div className="text-center mb-12">
-          <h1 className="text-4xl font-serif font-bold mb-4">Ваша Кулинарная Статистика</h1>
-          <p className="text-muted-foreground">Отслеживайте свои достижения и вкусовые предпочтения</p>
+          <h1 className="text-4xl font-serif font-bold mb-4">{pageTitle}</h1>
+          <p className="text-muted-foreground">{pageSubtitle}</p>
         </div>
 
         {/* Top Cards */}
@@ -61,8 +96,8 @@ export default function Stats() {
                 <TrendingUp className="h-4 w-4 text-primary" />
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-bold">{stats.recipesGenerated}</div>
-                <p className="text-xs text-muted-foreground mt-1">Сгенерировано AI для вас</p>
+                <div className="text-3xl font-bold" data-testid="text-recipes-count">{stats.recipesGenerated}</div>
+                <p className="text-xs text-muted-foreground mt-1">{recipesSubtitle}</p>
               </CardContent>
             </Card>
           </motion.div>
@@ -78,9 +113,9 @@ export default function Stats() {
                 <Award className="h-4 w-4 text-primary" />
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-bold">{stats.averageRating || '—'}</div>
+                <div className="text-3xl font-bold" data-testid="text-avg-rating">{stats.averageRating || '—'}</div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  {stats.totalRatings > 0 ? `На основе ${stats.totalRatings} оценок` : 'Оцените рецепты!'}
+                  {stats.totalRatings > 0 ? `На основе ${stats.totalRatings} оценок` : (isLoggedIn ? 'Оцените рецепты!' : 'Нет оценок')}
                 </p>
               </CardContent>
             </Card>
@@ -97,8 +132,8 @@ export default function Stats() {
                 <Calendar className="h-4 w-4 text-primary" />
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-bold">{stats.totalRatings}</div>
-                <p className="text-xs text-muted-foreground mt-1">Рецептов вы оценили</p>
+                <div className="text-3xl font-bold" data-testid="text-total-ratings">{stats.totalRatings}</div>
+                <p className="text-xs text-muted-foreground mt-1">{ratingsSubtitle}</p>
               </CardContent>
             </Card>
           </motion.div>
@@ -113,8 +148,8 @@ export default function Stats() {
           >
             <Card className="h-[400px]">
               <CardHeader>
-                <CardTitle>Приготовленные Рецепты</CardTitle>
-                <CardDescription>Категории оценённых вами блюд</CardDescription>
+                <CardTitle>{cuisineTitle}</CardTitle>
+                <CardDescription>{cuisineSubtitle}</CardDescription>
               </CardHeader>
               <CardContent className="h-[300px]">
                 {stats.favoriteCuisines && stats.favoriteCuisines.length > 0 ? (
@@ -147,8 +182,8 @@ export default function Stats() {
                     </div>
                   </>
                 ) : (
-                  <div className="h-full flex items-center justify-center text-muted-foreground text-center">
-                    Оцените рецепты, чтобы увидеть<br />ваши кулинарные предпочтения
+                  <div className="h-full flex items-center justify-center text-muted-foreground text-center whitespace-pre-line">
+                    {cuisineEmpty}
                   </div>
                 )}
               </CardContent>
@@ -162,8 +197,8 @@ export default function Stats() {
           >
             <Card className="h-[400px]">
               <CardHeader>
-                <CardTitle>Запросы Генерации</CardTitle>
-                <CardDescription>Сколько раз вы использовали AI</CardDescription>
+                <CardTitle>{activityTitle}</CardTitle>
+                <CardDescription>{activitySubtitle}</CardDescription>
               </CardHeader>
               <CardContent className="h-[300px]">
                 <ResponsiveContainer width="100%" height="100%">
@@ -179,7 +214,7 @@ export default function Stats() {
           </motion.div>
         </div>
 
-        {/* My Reviews Section */}
+        {/* Reviews Section */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -189,15 +224,15 @@ export default function Stats() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <MessageSquare className="h-5 w-5 text-primary" />
-                Мои Отзывы
+                {reviewsTitle}
               </CardTitle>
-              <CardDescription>История ваших оценок рецептов</CardDescription>
+              <CardDescription>{reviewsSubtitle}</CardDescription>
             </CardHeader>
             <CardContent>
               {ratings.length > 0 ? (
                 <div className="space-y-4">
-                  {ratings.map((rating) => (
-                    <div key={rating.id} className="flex items-start gap-4 p-4 rounded-lg border hover:bg-muted/50 transition-colors">
+                  {ratings.map((rating: any) => (
+                    <div key={rating.id} className="flex items-start gap-4 p-4 rounded-lg border hover:bg-muted/50 transition-colors" data-testid={`card-rating-${rating.id}`}>
                       <div className="flex-shrink-0 flex gap-0.5">
                         {[1, 2, 3, 4, 5].map((star) => (
                           <Star
@@ -207,11 +242,16 @@ export default function Stats() {
                         ))}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <Link href={`/recipe/${rating.recipeId}`}>
-                          <span className="font-medium hover:text-primary cursor-pointer">
-                            {rating.recipeTitle || 'Рецепт'}
-                          </span>
-                        </Link>
+                        <div className="flex items-center gap-2">
+                          <Link href={`/recipe/${rating.recipeId}`}>
+                            <span className="font-medium hover:text-primary cursor-pointer">
+                              {rating.recipeTitle || 'Рецепт'}
+                            </span>
+                          </Link>
+                          {!isLoggedIn && rating.username && (
+                            <span className="text-xs text-muted-foreground">от {rating.username}</span>
+                          )}
+                        </div>
                         {rating.comment && (
                           <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{rating.comment}</p>
                         )}
@@ -225,8 +265,8 @@ export default function Stats() {
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
                   <MessageSquare className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                  <p>Вы еще не оставляли отзывов</p>
-                  <p className="text-sm">Оцените рецепты чтобы они появились здесь</p>
+                  <p>{reviewsEmpty.title}</p>
+                  <p className="text-sm">{reviewsEmpty.subtitle}</p>
                 </div>
               )}
             </CardContent>

@@ -128,3 +128,18 @@ export async function getUserRatings(): Promise<UserRating[]> {
   const data = await response.json();
   return data.ratings;
 }
+
+export interface RecentRating extends UserRating {
+  username: string | null;
+}
+
+export async function getRecentRatings(): Promise<RecentRating[]> {
+  const response = await fetch('/api/ratings/recent');
+  
+  if (!response.ok) {
+    throw new Error('Failed to fetch ratings');
+  }
+  
+  const data = await response.json();
+  return data.ratings;
+}

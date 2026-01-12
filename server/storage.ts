@@ -35,6 +35,7 @@ export interface IStorage {
   createRating(rating: InsertRating, userId?: string): Promise<Rating>;
   getRatingsByRecipe(recipeId: number): Promise<RatingWithUser[]>;
   getRatingsByUser(userId: string): Promise<RatingWithRecipe[]>;
+  getRecentRatings(limit: number): Promise<RatingWithRecipe[]>;
   getAverageRating(recipeId: number): Promise<number>;
   
   getOrCreateStats(userId?: string): Promise<UserStats>;
@@ -173,6 +174,27 @@ class DatabaseStorage implements IStorage {
       .orderBy(desc(ratings.createdAt));
     
     return result;
+  }
+
+  async getRecentRatings(limit: number): Promise<RatingWithRecipe[]> {
+    const result = await db
+      .select({
+        id: ratings.id,
+        recipeId: ratings.recipeId,
+        userId: ratings.userId,
+        stars: ratings.stars,
+        comment: ratings.comment,
+        createdAt: ratings.createdAt,
+        recipeTitle: recipes.title,
+        username: users.username,
+      })
+      .from(ratings)
+      .leftJoin(recipes, eq(ratings.recipeId, recipes.id))
+      .leftJoin(users, eq(ratings.userId, users.id))
+      .orderBy(desc(ratings.createdAt))
+      .limit(limit);
+    
+    return result as any;
   }
 
   async getAverageRating(recipeId: number): Promise<number> {
