@@ -7,6 +7,19 @@ import {
 } from "@shared/schema";
 import { eq, desc, sql } from "drizzle-orm";
 
+export interface RatingWithUser extends Rating {
+  username: string | null;
+}
+
+export interface RatingWithRecipe extends Rating {
+  recipeTitle: string | null;
+}
+
+export interface WeeklyActivity {
+  day: string;
+  count: number;
+}
+
 export interface IStorage {
   createUser(user: InsertUser): Promise<User>;
   getUserByUsername(username: string): Promise<User | undefined>;
@@ -16,9 +29,11 @@ export interface IStorage {
   getRecipe(id: number): Promise<Recipe | undefined>;
   getRecentRecipes(limit?: number, userId?: string): Promise<Recipe[]>;
   searchRecipesByIngredients(ingredients: string[]): Promise<Recipe[]>;
+  getWeeklyActivity(userId?: string): Promise<WeeklyActivity[]>;
   
   createRating(rating: InsertRating, userId?: string): Promise<Rating>;
-  getRatingsByRecipe(recipeId: number): Promise<Rating[]>;
+  getRatingsByRecipe(recipeId: number): Promise<RatingWithUser[]>;
+  getRatingsByUser(userId: string): Promise<RatingWithRecipe[]>;
   getAverageRating(recipeId: number): Promise<number>;
   
   getOrCreateStats(userId?: string): Promise<UserStats>;
@@ -64,14 +79,97 @@ class DatabaseStorage implements IStorage {
     return db.select().from(recipes).orderBy(desc(recipes.createdAt)).limit(50);
   }
 
+  async getWeeklyActivity(userId?: string): Promise<WeeklyActivity[]> {
+    const dayNames = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+    
+    const today = new Date();
+    today.setHours(23, 59, 59, 999);
+    
+    const sevenDaysAgo = new Date(today);
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
+    sevenDaysAgo.setHours(0, 0, 0, 0);
+    
+    const dayBuckets: Map<string, number> = new Map();
+    for (let i = 0; i < 7; i++) {
+      const date = new Date(sevenDaysAgo);
+      date.setDate(date.getDate() + i);
+      const dateKey = date.toISOString().split('T')[0];
+      dayBuckets.set(dateKey, 0);
+    }
+    
+    let query = db.select({
+      createdAt: recipes.createdAt
+    }).from(recipes);
+    
+    if (userId) {
+      query = query.where(eq(recipes.userId, userId)) as typeof query;
+    }
+    
+    const recentRecipes = await query;
+    
+    for (const recipe of recentRecipes) {
+      const recipeDate = recipe.createdAt.toISOString().split('T')[0];
+      if (dayBuckets.has(recipeDate)) {
+        dayBuckets.set(recipeDate, (dayBuckets.get(recipeDate) || 0) + 1);
+      }
+    }
+    
+    const result: WeeklyActivity[] = [];
+    const sortedDates = Array.from(dayBuckets.keys()).sort();
+    for (const dateKey of sortedDates) {
+      const date = new Date(dateKey);
+      const dayIndex = date.getDay();
+      result.push({
+        day: dayNames[dayIndex],
+        count: dayBuckets.get(dateKey) || 0
+      });
+    }
+    
+    return result;
+  }
+
   async createRating(rating: InsertRating, userId?: string): Promise<Rating> {
     const [newRating] = await db.insert(ratings).values(rating).returning();
     await this.updateRatingStats(rating.stars, userId);
     return newRating;
   }
 
-  async getRatingsByRecipe(recipeId: number): Promise<Rating[]> {
-    return db.select().from(ratings).where(eq(ratings.recipeId, recipeId)).orderBy(desc(ratings.createdAt));
+  async getRatingsByRecipe(recipeId: number): Promise<RatingWithUser[]> {
+    const result = await db
+      .select({
+        id: ratings.id,
+        recipeId: ratings.recipeId,
+        userId: ratings.userId,
+        stars: ratings.stars,
+        comment: ratings.comment,
+        createdAt: ratings.createdAt,
+        username: users.username,
+      })
+      .from(ratings)
+      .leftJoin(users, eq(ratings.userId, users.id))
+      .where(eq(ratings.recipeId, recipeId))
+      .orderBy(desc(ratings.createdAt));
+    
+    return result;
+  }
+
+  async getRatingsByUser(userId: string): Promise<RatingWithRecipe[]> {
+    const result = await db
+      .select({
+        id: ratings.id,
+        recipeId: ratings.recipeId,
+        userId: ratings.userId,
+        stars: ratings.stars,
+        comment: ratings.comment,
+        createdAt: ratings.createdAt,
+        recipeTitle: recipes.title,
+      })
+      .from(ratings)
+      .leftJoin(recipes, eq(ratings.recipeId, recipes.id))
+      .where(eq(ratings.userId, userId))
+      .orderBy(desc(ratings.createdAt));
+    
+    return result;
   }
 
   async getAverageRating(recipeId: number): Promise<number> {

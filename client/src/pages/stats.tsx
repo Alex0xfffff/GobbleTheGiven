@@ -1,18 +1,23 @@
 import { useEffect, useState } from 'react';
 import { Layout } from '@/components/layout';
-import { getUserStats, type UserStats } from '@/lib/api';
+import { getUserStats, getUserRatings, type UserStats, type UserRating } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip } from 'recharts';
-import { Loader2, TrendingUp, Award, Calendar } from 'lucide-react';
+import { Loader2, TrendingUp, Award, Calendar, Star, MessageSquare } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { Link } from 'wouter';
 
 export default function Stats() {
   const [stats, setStats] = useState<UserStats | null>(null);
+  const [ratings, setRatings] = useState<UserRating[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    getUserStats()
-      .then(setStats)
+    Promise.all([getUserStats(), getUserRatings()])
+      .then(([statsData, ratingsData]) => {
+        setStats(statsData);
+        setRatings(ratingsData);
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -174,6 +179,60 @@ export default function Stats() {
             </Card>
           </motion.div>
         </div>
+
+        {/* My Reviews Section */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.6 }}
+        >
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <MessageSquare className="h-5 w-5 text-primary" />
+                Мои Отзывы
+              </CardTitle>
+              <CardDescription>История ваших оценок рецептов</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {ratings.length > 0 ? (
+                <div className="space-y-4">
+                  {ratings.map((rating) => (
+                    <div key={rating.id} className="flex items-start gap-4 p-4 rounded-lg border hover:bg-muted/50 transition-colors">
+                      <div className="flex-shrink-0 flex gap-0.5">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <Star
+                            key={star}
+                            className={`w-4 h-4 ${star <= rating.stars ? 'fill-yellow-400 text-yellow-400' : 'text-muted-foreground'}`}
+                          />
+                        ))}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <Link href={`/recipe/${rating.recipeId}`}>
+                          <span className="font-medium hover:text-primary cursor-pointer">
+                            {rating.recipeTitle || 'Рецепт'}
+                          </span>
+                        </Link>
+                        {rating.comment && (
+                          <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{rating.comment}</p>
+                        )}
+                        <p className="text-xs text-muted-foreground mt-2">
+                          {new Date(rating.createdAt).toLocaleDateString('ru-RU')}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-8 text-muted-foreground">
+                  <MessageSquare className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                  <p>Вы еще не оставляли отзывов</p>
+                  <p className="text-sm">Оцените рецепты чтобы они появились здесь</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </motion.div>
       </div>
     </Layout>
   );

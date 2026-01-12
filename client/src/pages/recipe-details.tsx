@@ -247,6 +247,55 @@ export default function RecipeDetails() {
                 </section>
               </>
             )}
+
+            {/* Reviews Section */}
+            {recipe.ratings && recipe.ratings.length > 0 && (
+              <>
+                <Separator />
+                <section>
+                  <h2 className="text-2xl font-serif font-bold mb-6 flex items-center gap-2">
+                    Отзывы
+                    <span className="text-sm font-sans font-normal text-muted-foreground bg-muted px-2 py-1 rounded-full">
+                      {recipe.ratings.length}
+                    </span>
+                  </h2>
+                  <div className="space-y-4">
+                    {recipe.ratings.map((rating) => (
+                      <Card key={rating.id}>
+                        <CardContent className="p-4">
+                          <div className="flex items-start gap-4">
+                            <div className="flex-shrink-0 w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                              <span className="text-primary font-bold">
+                                {rating.username ? rating.username[0].toUpperCase() : '?'}
+                              </span>
+                            </div>
+                            <div className="flex-1">
+                              <div className="flex items-center justify-between">
+                                <span className="font-medium">{rating.username || 'Гость'}</span>
+                                <div className="flex gap-0.5">
+                                  {[1, 2, 3, 4, 5].map((star) => (
+                                    <Star
+                                      key={star}
+                                      className={`w-4 h-4 ${star <= rating.stars ? 'fill-yellow-400 text-yellow-400' : 'text-muted-foreground'}`}
+                                    />
+                                  ))}
+                                </div>
+                              </div>
+                              {rating.comment && (
+                                <p className="text-muted-foreground mt-2">{rating.comment}</p>
+                              )}
+                              <p className="text-xs text-muted-foreground mt-2">
+                                {new Date(rating.createdAt).toLocaleDateString('ru-RU')}
+                              </p>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </section>
+              </>
+            )}
           </div>
 
           {/* Sidebar */}

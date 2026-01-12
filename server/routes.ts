@@ -300,6 +300,7 @@ export async function registerRoutes(
     try {
       const userId = req.session.userId;
       const stats = await storage.getOrCreateStats(userId);
+      const weeklyActivity = await storage.getWeeklyActivity(userId);
       
       const cuisineCounts = stats.cuisineCounts as Record<string, number>;
       const favoriteCuisines = Object.entries(cuisineCounts)
@@ -322,19 +323,25 @@ export async function registerRoutes(
         favoriteCuisines: favoriteCuisines.length > 0 ? favoriteCuisines : [
           { name: 'Домашняя', count: 1, color: '#e76f51' }
         ],
-        weeklyActivity: [
-          { day: 'Пн', count: Math.floor(Math.random() * 5) + 1 },
-          { day: 'Вт', count: Math.floor(Math.random() * 5) + 1 },
-          { day: 'Ср', count: Math.floor(Math.random() * 5) + 1 },
-          { day: 'Чт', count: Math.floor(Math.random() * 5) + 1 },
-          { day: 'Пт', count: Math.floor(Math.random() * 5) + 1 },
-          { day: 'Сб', count: Math.floor(Math.random() * 8) + 2 },
-          { day: 'Вс', count: Math.floor(Math.random() * 8) + 2 },
-        ]
+        weeklyActivity
       });
     } catch (error) {
       console.error("Error fetching stats:", error);
       res.status(500).json({ error: "Failed to fetch stats" });
+    }
+  });
+
+  app.get("/api/ratings/me", async (req: Request, res: Response) => {
+    try {
+      const userId = req.session.userId;
+      if (!userId) {
+        return res.json({ ratings: [] });
+      }
+      const userRatings = await storage.getRatingsByUser(userId);
+      res.json({ ratings: userRatings });
+    } catch (error) {
+      console.error("Error fetching user ratings:", error);
+      res.status(500).json({ error: "Failed to fetch ratings" });
     }
   });
 

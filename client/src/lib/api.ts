@@ -1,3 +1,12 @@
+export interface RecipeRating {
+  id: number;
+  recipeId: number;
+  stars: number;
+  comment: string | null;
+  createdAt: string;
+  username: string | null;
+}
+
 export interface Recipe {
   id: number;
   title: string;
@@ -16,7 +25,7 @@ export interface Recipe {
   sourceIngredients: string[];
   createdAt: string;
   averageRating?: number;
-  ratings?: Rating[];
+  ratings?: RecipeRating[];
 }
 
 export interface Rating {
@@ -25,6 +34,11 @@ export interface Rating {
   stars: number;
   comment: string | null;
   createdAt: string;
+  username?: string | null;
+}
+
+export interface UserRating extends Rating {
+  recipeTitle: string | null;
 }
 
 export interface UserStats {
@@ -101,4 +115,15 @@ export async function getUserStats(): Promise<UserStats> {
   }
   
   return response.json();
+}
+
+export async function getUserRatings(): Promise<UserRating[]> {
+  const response = await fetch('/api/ratings/me');
+  
+  if (!response.ok) {
+    throw new Error('Failed to fetch ratings');
+  }
+  
+  const data = await response.json();
+  return data.ratings;
 }
