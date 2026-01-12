@@ -24,6 +24,7 @@ app.use(express.urlencoded({ extended: false }));
 
 import path from "path";
 app.use('/generated-images', express.static(path.join(process.cwd(), 'public', 'generated-images')));
+app.use(express.static(path.join(process.cwd(), 'public')));
 
 export function log(message: string, source = "express") {
   const formattedTime = new Date().toLocaleTimeString("en-US", {
