@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { Layout } from '@/components/layout';
 import { getUserStats, getUserRatings, type UserStats, type UserRating } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -6,20 +5,20 @@ import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, 
 import { Loader2, TrendingUp, Award, Calendar, Star, MessageSquare } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Link } from 'wouter';
+import { useQuery } from '@tanstack/react-query';
 
 export default function Stats() {
-  const [stats, setStats] = useState<UserStats | null>(null);
-  const [ratings, setRatings] = useState<UserRating[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data: stats, isLoading: statsLoading } = useQuery<UserStats>({
+    queryKey: ["/api/stats"],
+    queryFn: getUserStats,
+  });
 
-  useEffect(() => {
-    Promise.all([getUserStats(), getUserRatings()])
-      .then(([statsData, ratingsData]) => {
-        setStats(statsData);
-        setRatings(ratingsData);
-      })
-      .finally(() => setLoading(false));
-  }, []);
+  const { data: ratings = [], isLoading: ratingsLoading } = useQuery<UserRating[]>({
+    queryKey: ["/api/ratings/me"],
+    queryFn: getUserRatings,
+  });
+
+  const loading = statsLoading || ratingsLoading;
 
   if (loading) {
     return (

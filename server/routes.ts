@@ -217,6 +217,8 @@ export async function registerRoutes(
       }
 
       const savedRecipes = [];
+      const cuisineCounts: Record<string, number> = {};
+      
       for (const recipe of recipesWithImages) {
         const saved = await storage.createRecipe({
           userId: userId || null,
@@ -236,9 +238,18 @@ export async function registerRoutes(
           sourceIngredients: ingredients,
         });
         savedRecipes.push(saved);
+        
+        const category = recipe.category || "Другое";
+        cuisineCounts[category] = (cuisineCounts[category] || 0) + 1;
       }
 
       await storage.incrementRecipesGenerated(userId);
+      
+      for (const [category, count] of Object.entries(cuisineCounts)) {
+        for (let i = 0; i < count; i++) {
+          await storage.updateCuisineCounts(category, userId);
+        }
+      }
 
       res.json({ recipes: savedRecipes });
     } catch (error) {
