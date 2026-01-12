@@ -29,9 +29,12 @@ export function RecipeCard({ recipe, index }: RecipeCardProps) {
         <Card className="h-full overflow-hidden cursor-pointer group border-transparent hover:border-primary/20 hover:shadow-lg transition-all duration-300">
           <div className="relative aspect-[4/3] overflow-hidden">
             <img 
-              src={recipe.imageUrl || 'https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&cs=tinysrgb&w=800'} 
+              src={recipe.imageUrl || '/default-recipe.png'} 
               alt={recipe.title} 
               className="object-cover w-full h-full transition-transform duration-500 group-hover:scale-105"
+              onError={(e) => {
+                (e.target as HTMLImageElement).src = '/default-recipe.png';
+              }}
             />
             <div className="absolute top-2 right-2">
               <Badge className={`${categoryColors[recipe.category] || 'bg-secondary/90'} text-white border-0`}>
