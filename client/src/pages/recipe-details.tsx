@@ -104,9 +104,12 @@ export default function RecipeDetails() {
         {/* Header Image */}
         <div className="relative h-[400px] w-full rounded-3xl overflow-hidden mb-8 shadow-2xl group">
           <img 
-            src={recipe.imageUrl || 'https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&cs=tinysrgb&w=800'} 
+            src={recipe.imageUrl || '/default-recipe.png'} 
             alt={recipe.title} 
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+            onError={(e) => {
+              (e.target as HTMLImageElement).src = '/default-recipe.png';
+            }}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
           

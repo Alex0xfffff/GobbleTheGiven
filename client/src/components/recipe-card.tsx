@@ -35,6 +35,7 @@ export function RecipeCard({ recipe, index }: RecipeCardProps) {
               onError={(e) => {
                 const target = e.target as HTMLImageElement;
                 if (!target.src.includes('placeholder')) {
+                   // Only fallback to placeholder if the local default-recipe.png also fails
                    target.src = 'https://placehold.co/600x400?text=Recipe';
                 }
               }}
