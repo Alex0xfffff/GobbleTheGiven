@@ -92,7 +92,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       <footer className="border-t bg-muted/30 py-8">
         <div className="container mx-auto px-4 text-center text-muted-foreground text-sm">
-          <p>© 2024 ЖриЧеДали. Готовь с умом.</p>
+          <p>© 2026 ЖриЧеДали. Нанотехнологии для вашей кастрюли!</p>
         </div>
       </footer>
     </div>
