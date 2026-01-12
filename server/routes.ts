@@ -243,13 +243,8 @@ export async function registerRoutes(
         cuisineCounts[category] = (cuisineCounts[category] || 0) + 1;
       }
 
-      await storage.incrementRecipesGenerated(userId);
-      
-      for (const [category, count] of Object.entries(cuisineCounts)) {
-        for (let i = 0; i < count; i++) {
-          await storage.updateCuisineCounts(category, userId);
-        }
-      }
+      await storage.incrementRecipesGenerated(savedRecipes.length, userId);
+      await storage.incrementGenerationRequests(userId);
 
       res.json({ recipes: savedRecipes });
     } catch (error) {
@@ -291,12 +286,18 @@ export async function registerRoutes(
       const { stars, comment } = req.body;
       const userId = req.session.userId;
       
+      const recipe = await storage.getRecipe(recipeId);
+      
       const rating = await storage.createRating({
         recipeId,
         userId: userId || null,
         stars: Math.min(5, Math.max(1, stars)),
         comment: comment || null,
       }, userId);
+      
+      if (recipe) {
+        await storage.updateCookedCuisineCounts(recipe.category, userId);
+      }
       
       console.log("User feedback received:", { recipeId, stars, comment, userId });
       
@@ -312,9 +313,10 @@ export async function registerRoutes(
       const userId = req.session.userId;
       const stats = await storage.getOrCreateStats(userId);
       const weeklyActivity = await storage.getWeeklyActivity(userId);
+      const totalRecipes = await storage.getTotalRecipesCount(userId);
       
-      const cuisineCounts = stats.cuisineCounts as Record<string, number>;
-      const favoriteCuisines = Object.entries(cuisineCounts)
+      const cookedCuisineCounts = ((stats as any).cookedCuisineCounts as Record<string, number>) || {};
+      const favoriteCuisines = Object.entries(cookedCuisineCounts)
         .map(([name, count], i) => ({
           name,
           count,
@@ -328,12 +330,11 @@ export async function registerRoutes(
         : 0;
 
       res.json({
-        recipesGenerated: stats.recipesGenerated,
+        recipesGenerated: totalRecipes,
+        generationRequests: (stats as any).generationRequests || 0,
         averageRating,
         totalRatings: stats.totalRatings,
-        favoriteCuisines: favoriteCuisines.length > 0 ? favoriteCuisines : [
-          { name: 'Домашняя', count: 1, color: '#e76f51' }
-        ],
+        favoriteCuisines,
         weeklyActivity
       });
     } catch (error) {

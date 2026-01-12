@@ -43,6 +43,7 @@ export interface UserRating extends Rating {
 
 export interface UserStats {
   recipesGenerated: number;
+  generationRequests: number;
   averageRating: number;
   totalRatings: number;
   favoriteCuisines: { name: string; count: number; color: string }[];

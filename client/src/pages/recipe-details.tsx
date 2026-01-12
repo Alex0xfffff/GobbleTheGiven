@@ -12,6 +12,7 @@ import { motion } from 'framer-motion';
 import { Separator } from '@/components/ui/separator';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
+import { useQueryClient } from '@tanstack/react-query';
 
 const categoryColors: Record<string, string> = {
   'Простой': 'bg-green-500',
@@ -29,6 +30,7 @@ export default function RecipeDetails() {
   const [feedback, setFeedback] = useState('');
   const [ratingSubmitted, setRatingSubmitted] = useState(false);
   const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     if (params?.id) {
@@ -47,6 +49,8 @@ export default function RecipeDetails() {
     try {
       await rateRecipe(recipe.id, userRating, comment);
       setRatingSubmitted(true);
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/ratings/me"] });
       toast({
         title: "Спасибо за оценку!",
         description: "Ваш отзыв поможет улучшить рецепты."

@@ -30,6 +30,7 @@ export interface IStorage {
   getRecentRecipes(limit?: number, userId?: string): Promise<Recipe[]>;
   searchRecipesByIngredients(ingredients: string[]): Promise<Recipe[]>;
   getWeeklyActivity(userId?: string): Promise<WeeklyActivity[]>;
+  getTotalRecipesCount(userId?: string): Promise<number>;
   
   createRating(rating: InsertRating, userId?: string): Promise<Rating>;
   getRatingsByRecipe(recipeId: number): Promise<RatingWithUser[]>;
@@ -37,8 +38,9 @@ export interface IStorage {
   getAverageRating(recipeId: number): Promise<number>;
   
   getOrCreateStats(userId?: string): Promise<UserStats>;
-  incrementRecipesGenerated(userId?: string): Promise<void>;
-  updateCuisineCounts(cuisine: string, userId?: string): Promise<void>;
+  incrementRecipesGenerated(recipeCount: number, userId?: string): Promise<void>;
+  incrementGenerationRequests(userId?: string): Promise<void>;
+  updateCookedCuisineCounts(category: string, userId?: string): Promise<void>;
   updateRatingStats(stars: number, userId?: string): Promise<void>;
 }
 
@@ -206,24 +208,45 @@ class DatabaseStorage implements IStorage {
     return newStats;
   }
 
-  async incrementRecipesGenerated(userId?: string): Promise<void> {
+  async getTotalRecipesCount(userId?: string): Promise<number> {
+    if (userId) {
+      const result = await db.select({ count: sql<number>`count(*)::int` })
+        .from(recipes)
+        .where(eq(recipes.userId, userId));
+      return result[0]?.count || 0;
+    }
+    const result = await db.select({ count: sql<number>`count(*)::int` }).from(recipes);
+    return result[0]?.count || 0;
+  }
+
+  async incrementRecipesGenerated(recipeCount: number, userId?: string): Promise<void> {
     const stats = await this.getOrCreateStats(userId);
     await db.update(userStats)
       .set({ 
-        recipesGenerated: stats.recipesGenerated + 1,
+        recipesGenerated: stats.recipesGenerated + recipeCount,
         updatedAt: new Date()
       })
       .where(eq(userStats.id, stats.id));
   }
 
-  async updateCuisineCounts(cuisine: string, userId?: string): Promise<void> {
+  async incrementGenerationRequests(userId?: string): Promise<void> {
     const stats = await this.getOrCreateStats(userId);
-    const counts = (stats.cuisineCounts as Record<string, number>) || {};
-    counts[cuisine] = (counts[cuisine] || 0) + 1;
+    await db.update(userStats)
+      .set({ 
+        generationRequests: (stats.generationRequests || 0) + 1,
+        updatedAt: new Date()
+      })
+      .where(eq(userStats.id, stats.id));
+  }
+
+  async updateCookedCuisineCounts(category: string, userId?: string): Promise<void> {
+    const stats = await this.getOrCreateStats(userId);
+    const counts = ((stats as any).cookedCuisineCounts as Record<string, number>) || {};
+    counts[category] = (counts[category] || 0) + 1;
     
     await db.update(userStats)
       .set({ 
-        cuisineCounts: counts,
+        cookedCuisineCounts: counts,
         updatedAt: new Date()
       })
       .where(eq(userStats.id, stats.id));

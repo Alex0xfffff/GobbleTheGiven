@@ -57,12 +57,12 @@ export default function Stats() {
           >
             <Card>
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">Сгенерировано Рецептов</CardTitle>
+                <CardTitle className="text-sm font-medium text-muted-foreground">Всего Рецептов</CardTitle>
                 <TrendingUp className="h-4 w-4 text-primary" />
               </CardHeader>
               <CardContent>
                 <div className="text-3xl font-bold">{stats.recipesGenerated}</div>
-                <p className="text-xs text-muted-foreground mt-1">Всего создано AI</p>
+                <p className="text-xs text-muted-foreground mt-1">Сгенерировано AI для вас</p>
               </CardContent>
             </Card>
           </motion.div>
@@ -93,12 +93,12 @@ export default function Stats() {
           >
             <Card>
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">Всего Оценок</CardTitle>
+                <CardTitle className="text-sm font-medium text-muted-foreground">Запросов Генерации</CardTitle>
                 <Calendar className="h-4 w-4 text-primary" />
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-bold">{stats.totalRatings}</div>
-                <p className="text-xs text-muted-foreground mt-1">Вы активный пользователь!</p>
+                <div className="text-3xl font-bold">{stats.generationRequests || 0}</div>
+                <p className="text-xs text-muted-foreground mt-1">Раз использовали AI</p>
               </CardContent>
             </Card>
           </motion.div>
@@ -113,11 +113,11 @@ export default function Stats() {
           >
             <Card className="h-[400px]">
               <CardHeader>
-                <CardTitle>Категории Рецептов</CardTitle>
-                <CardDescription>Что вы готовите чаще всего</CardDescription>
+                <CardTitle>Приготовленные Рецепты</CardTitle>
+                <CardDescription>Категории оценённых вами блюд</CardDescription>
               </CardHeader>
               <CardContent className="h-[300px]">
-                {stats.favoriteCuisines.length > 0 ? (
+                {stats.favoriteCuisines && stats.favoriteCuisines.length > 0 ? (
                   <>
                     <ResponsiveContainer width="100%" height="80%">
                       <PieChart>
@@ -147,8 +147,8 @@ export default function Stats() {
                     </div>
                   </>
                 ) : (
-                  <div className="h-full flex items-center justify-center text-muted-foreground">
-                    Создайте рецепты чтобы увидеть статистику
+                  <div className="h-full flex items-center justify-center text-muted-foreground text-center">
+                    Оцените рецепты, чтобы увидеть<br />ваши кулинарные предпочтения
                   </div>
                 )}
               </CardContent>

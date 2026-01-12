@@ -66,9 +66,11 @@ export const userStats = pgTable("user_stats", {
   id: serial("id").primaryKey(),
   userId: varchar("user_id").references(() => users.id).unique(),
   recipesGenerated: integer("recipes_generated").default(0).notNull(),
+  generationRequests: integer("generation_requests").default(0).notNull(),
   totalRatings: integer("total_ratings").default(0).notNull(),
   sumRatings: integer("sum_ratings").default(0).notNull(),
   cuisineCounts: jsonb("cuisine_counts").default({}).notNull(),
+  cookedCuisineCounts: jsonb("cooked_cuisine_counts").default({}).notNull(),
   updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
 
