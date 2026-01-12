@@ -91,12 +91,12 @@ class DatabaseStorage implements IStorage {
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
     sevenDaysAgo.setHours(0, 0, 0, 0);
     
-    const dayBuckets: Map<string, number> = new Map();
+    const dayBuckets: Map<string, Set<string>> = new Map();
     for (let i = 0; i < 7; i++) {
       const date = new Date(sevenDaysAgo);
       date.setDate(date.getDate() + i);
       const dateKey = date.toISOString().split('T')[0];
-      dayBuckets.set(dateKey, 0);
+      dayBuckets.set(dateKey, new Set());
     }
     
     let query = db.select({
@@ -112,7 +112,8 @@ class DatabaseStorage implements IStorage {
     for (const recipe of recentRecipes) {
       const recipeDate = recipe.createdAt.toISOString().split('T')[0];
       if (dayBuckets.has(recipeDate)) {
-        dayBuckets.set(recipeDate, (dayBuckets.get(recipeDate) || 0) + 1);
+        const minuteKey = recipe.createdAt.toISOString().slice(0, 16);
+        dayBuckets.get(recipeDate)!.add(minuteKey);
       }
     }
     
@@ -123,7 +124,7 @@ class DatabaseStorage implements IStorage {
       const dayIndex = date.getDay();
       result.push({
         day: dayNames[dayIndex],
-        count: dayBuckets.get(dateKey) || 0
+        count: dayBuckets.get(dateKey)?.size || 0
       });
     }
     

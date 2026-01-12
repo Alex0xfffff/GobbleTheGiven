@@ -93,12 +93,12 @@ export default function Stats() {
           >
             <Card>
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">Запросов Генерации</CardTitle>
+                <CardTitle className="text-sm font-medium text-muted-foreground">Всего Оценок</CardTitle>
                 <Calendar className="h-4 w-4 text-primary" />
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-bold">{stats.generationRequests || 0}</div>
-                <p className="text-xs text-muted-foreground mt-1">Раз использовали AI</p>
+                <div className="text-3xl font-bold">{stats.totalRatings}</div>
+                <p className="text-xs text-muted-foreground mt-1">Рецептов вы оценили</p>
               </CardContent>
             </Card>
           </motion.div>
@@ -162,8 +162,8 @@ export default function Stats() {
           >
             <Card className="h-[400px]">
               <CardHeader>
-                <CardTitle>Активность по Дням</CardTitle>
-                <CardDescription>Когда вы готовите больше всего</CardDescription>
+                <CardTitle>Запросы Генерации</CardTitle>
+                <CardDescription>Сколько раз вы использовали AI</CardDescription>
               </CardHeader>
               <CardContent className="h-[300px]">
                 <ResponsiveContainer width="100%" height="100%">
