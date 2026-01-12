@@ -35,11 +35,11 @@ export interface UserStats {
   weeklyActivity: { day: string; count: number }[];
 }
 
-export async function generateRecipes(ingredients: string[]): Promise<Recipe[]> {
+export async function generateRecipes(ingredients: string[], generateImages: boolean = false): Promise<Recipe[]> {
   const response = await fetch('/api/generate-recipes', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ingredients }),
+    body: JSON.stringify({ ingredients, generateImages }),
   });
   
   if (!response.ok) {

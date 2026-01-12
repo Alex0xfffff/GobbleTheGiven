@@ -2,17 +2,21 @@ import { useState, useRef } from 'react';
 import { useLocation } from 'wouter';
 import { Layout } from '@/components/layout';
 import { IngredientInput, IngredientInputRef } from '@/components/ingredient-input';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
 import { motion } from 'framer-motion';
+import { ImageIcon } from 'lucide-react';
 
 export default function Home() {
   const [, setLocation] = useLocation();
   const [isLoading, setIsLoading] = useState(false);
+  const [generateImages, setGenerateImages] = useState(false);
   const ingredientInputRef = useRef<IngredientInputRef>(null);
 
   const handleSearch = async (ingredients: string[]) => {
     setIsLoading(true);
     const query = encodeURIComponent(ingredients.join(','));
-    setLocation(`/results?ingredients=${query}`);
+    setLocation(`/results?ingredients=${query}&images=${generateImages}`);
   };
 
   const handlePopularClick = (tag: string) => {
@@ -83,6 +87,22 @@ export default function Home() {
             </div>
             
             <IngredientInput ref={ingredientInputRef} onSearch={handleSearch} isLoading={isLoading} />
+            
+            <div className="mt-6 flex items-center justify-center gap-3 p-3 bg-muted/50 rounded-xl">
+              <ImageIcon className="h-5 w-5 text-muted-foreground" />
+              <Label htmlFor="generate-images" className="text-sm font-medium cursor-pointer">
+                AI-фото блюд
+              </Label>
+              <Switch
+                id="generate-images"
+                checked={generateImages}
+                onCheckedChange={setGenerateImages}
+                data-testid="switch-generate-images"
+              />
+              <span className="text-xs text-muted-foreground">
+                {generateImages ? '(использует кредиты)' : '(выключено)'}
+              </span>
+            </div>
             
             <div className="mt-8 flex flex-wrap justify-center gap-3 text-sm text-muted-foreground">
               <span>Популярное:</span>

@@ -19,6 +19,7 @@ export type User = typeof users.$inferSelect;
 
 export const recipes = pgTable("recipes", {
   id: serial("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id),
   title: text("title").notNull(),
   description: text("description").notNull(),
   category: text("category").notNull(),
@@ -47,6 +48,7 @@ export type Recipe = typeof recipes.$inferSelect;
 export const ratings = pgTable("ratings", {
   id: serial("id").primaryKey(),
   recipeId: integer("recipe_id").notNull().references(() => recipes.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").references(() => users.id),
   stars: integer("stars").notNull(),
   comment: text("comment"),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
@@ -62,6 +64,7 @@ export type Rating = typeof ratings.$inferSelect;
 
 export const userStats = pgTable("user_stats", {
   id: serial("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id).unique(),
   recipesGenerated: integer("recipes_generated").default(0).notNull(),
   totalRatings: integer("total_ratings").default(0).notNull(),
   sumRatings: integer("sum_ratings").default(0).notNull(),

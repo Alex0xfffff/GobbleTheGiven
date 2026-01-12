@@ -2,12 +2,15 @@ import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import OpenAI from "openai";
-import { insertRatingSchema } from "@shared/schema";
+import { insertRatingSchema, insertUserSchema } from "@shared/schema";
 import { z } from "zod";
 import { generateImageBuffer } from "./replit_integrations/image/client";
 import fs from "fs";
 import path from "path";
 import pLimit from "p-limit";
+import session from "express-session";
+import MemoryStore from "memorystore";
+import bcrypt from "bcryptjs";
 
 const openai = new OpenAI({
   apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
@@ -16,16 +19,112 @@ const openai = new OpenAI({
 
 const generateRecipesSchema = z.object({
   ingredients: z.array(z.string()).min(1),
+  generateImages: z.boolean().optional().default(true),
 });
+
+declare module "express-session" {
+  interface SessionData {
+    userId?: string;
+  }
+}
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
 
+  const sessionSecret = process.env.SESSION_SECRET;
+  if (!sessionSecret && process.env.NODE_ENV === 'production') {
+    throw new Error("SESSION_SECRET environment variable is required in production");
+  }
+  if (!sessionSecret) {
+    console.warn("WARNING: SESSION_SECRET not set. Using development fallback secret.");
+  }
+  
+  const MemoryStoreSession = MemoryStore(session);
+  app.use(session({
+    secret: sessionSecret || 'zhrichedali-dev-secret-do-not-use-in-production',
+    resave: false,
+    saveUninitialized: false,
+    store: new MemoryStoreSession({
+      checkPeriod: 86400000
+    }),
+    cookie: {
+      secure: false,
+      httpOnly: true,
+      maxAge: 7 * 24 * 60 * 60 * 1000
+    }
+  }));
+
+  app.post("/api/auth/register", async (req: Request, res: Response) => {
+    try {
+      const { username, password } = insertUserSchema.parse(req.body);
+      
+      const existing = await storage.getUserByUsername(username);
+      if (existing) {
+        return res.status(400).json({ error: "Пользователь с таким именем уже существует. Выберите другое имя." });
+      }
+      
+      const hashedPassword = await bcrypt.hash(password, 10);
+      const user = await storage.createUser({ username, password: hashedPassword });
+      await storage.getOrCreateStats(user.id);
+      
+      req.session.userId = user.id;
+      res.json({ user: { id: user.id, username: user.username } });
+    } catch (error) {
+      console.error("Registration error:", error);
+      res.status(400).json({ error: "Ошибка регистрации" });
+    }
+  });
+
+  app.post("/api/auth/login", async (req: Request, res: Response) => {
+    try {
+      const { username, password } = insertUserSchema.parse(req.body);
+      
+      const user = await storage.getUserByUsername(username);
+      if (!user) {
+        return res.status(401).json({ error: "Неверное имя пользователя или пароль" });
+      }
+      
+      const validPassword = await bcrypt.compare(password, user.password);
+      if (!validPassword) {
+        return res.status(401).json({ error: "Неверное имя пользователя или пароль" });
+      }
+      
+      req.session.userId = user.id;
+      res.json({ user: { id: user.id, username: user.username } });
+    } catch (error) {
+      console.error("Login error:", error);
+      res.status(400).json({ error: "Ошибка входа" });
+    }
+  });
+
+  app.post("/api/auth/logout", (req: Request, res: Response) => {
+    req.session.destroy((err) => {
+      if (err) {
+        return res.status(500).json({ error: "Ошибка выхода" });
+      }
+      res.json({ success: true });
+    });
+  });
+
+  app.get("/api/auth/me", async (req: Request, res: Response) => {
+    if (!req.session.userId) {
+      return res.json({ user: null });
+    }
+    
+    const user = await storage.getUserById(req.session.userId);
+    if (!user) {
+      return res.json({ user: null });
+    }
+    
+    res.json({ user: { id: user.id, username: user.username } });
+  });
+
   app.post("/api/generate-recipes", async (req: Request, res: Response) => {
     try {
-      const { ingredients } = generateRecipesSchema.parse(req.body);
+      const { ingredients, generateImages } = generateRecipesSchema.parse(req.body);
+      const userId = req.session.userId;
       
       const prompt = `Ты - профессиональный шеф-повар с большим опытом. Пользователь имеет следующие ингредиенты: ${ingredients.join(", ")}.
 
@@ -87,36 +186,47 @@ export async function registerRoutes(
         return res.status(500).json({ error: "Failed to parse recipe response" });
       }
 
-      const imagesDir = path.join(process.cwd(), 'public', 'generated-images');
-      if (!fs.existsSync(imagesDir)) {
-        fs.mkdirSync(imagesDir, { recursive: true });
-      }
+      const defaultImageUrl = '/default-recipe.png';
+      
+      let recipesWithImages;
+      if (generateImages) {
+        const imagesDir = path.join(process.cwd(), 'public', 'generated-images');
+        if (!fs.existsSync(imagesDir)) {
+          fs.mkdirSync(imagesDir, { recursive: true });
+        }
 
-      const limit = pLimit(3);
-      const recipesWithImages = await Promise.all(
-        (parsed.recipes || []).map((recipe: any, index: number) => 
-          limit(async () => {
-            let imageUrl = 'https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&cs=tinysrgb&w=800';
-            
-            try {
-              const imagePrompt = recipe.imagePrompt || `Professional food photography of ${recipe.title}, delicious plated dish, restaurant quality`;
-              const imageBuffer = await generateImageBuffer(imagePrompt, "1024x1024");
-              const filename = `recipe-${Date.now()}-${index}.png`;
-              const filepath = path.join(imagesDir, filename);
-              fs.writeFileSync(filepath, imageBuffer);
-              imageUrl = `/generated-images/${filename}`;
-            } catch (imgError) {
-              console.error(`Failed to generate image for recipe ${index}:`, imgError);
-            }
-            
-            return { ...recipe, generatedImageUrl: imageUrl };
-          })
-        )
-      );
+        const limit = pLimit(3);
+        recipesWithImages = await Promise.all(
+          (parsed.recipes || []).map((recipe: any, index: number) => 
+            limit(async () => {
+              let imageUrl = defaultImageUrl;
+              
+              try {
+                const imagePrompt = recipe.imagePrompt || `Professional food photography of ${recipe.title}, delicious plated dish, restaurant quality`;
+                const imageBuffer = await generateImageBuffer(imagePrompt, "1024x1024");
+                const filename = `recipe-${Date.now()}-${index}.png`;
+                const filepath = path.join(imagesDir, filename);
+                fs.writeFileSync(filepath, imageBuffer);
+                imageUrl = `/generated-images/${filename}`;
+              } catch (imgError) {
+                console.error(`Failed to generate image for recipe ${index}:`, imgError);
+              }
+              
+              return { ...recipe, generatedImageUrl: imageUrl };
+            })
+          )
+        );
+      } else {
+        recipesWithImages = (parsed.recipes || []).map((recipe: any) => ({
+          ...recipe,
+          generatedImageUrl: defaultImageUrl
+        }));
+      }
 
       const savedRecipes = [];
       for (const recipe of recipesWithImages) {
         const saved = await storage.createRecipe({
+          userId: userId || null,
           title: recipe.title,
           description: recipe.description,
           category: recipe.category,
@@ -135,7 +245,7 @@ export async function registerRoutes(
         savedRecipes.push(saved);
       }
 
-      await storage.incrementRecipesGenerated();
+      await storage.incrementRecipesGenerated(userId);
 
       res.json({ recipes: savedRecipes });
     } catch (error) {
@@ -162,7 +272,8 @@ export async function registerRoutes(
 
   app.get("/api/recipes", async (req: Request, res: Response) => {
     try {
-      const recipes = await storage.getRecentRecipes(50);
+      const userId = req.session.userId;
+      const recipes = await storage.getRecentRecipes(50, userId);
       res.json({ recipes });
     } catch (error) {
       console.error("Error fetching recipes:", error);
@@ -174,14 +285,16 @@ export async function registerRoutes(
     try {
       const recipeId = parseInt(req.params.id);
       const { stars, comment } = req.body;
+      const userId = req.session.userId;
       
       const rating = await storage.createRating({
         recipeId,
+        userId: userId || null,
         stars: Math.min(5, Math.max(1, stars)),
         comment: comment || null,
-      });
+      }, userId);
       
-      console.log("User feedback received:", { recipeId, stars, comment });
+      console.log("User feedback received:", { recipeId, stars, comment, userId });
       
       res.json(rating);
     } catch (error) {
@@ -192,7 +305,8 @@ export async function registerRoutes(
 
   app.get("/api/stats", async (req: Request, res: Response) => {
     try {
-      const stats = await storage.getOrCreateStats();
+      const userId = req.session.userId;
+      const stats = await storage.getOrCreateStats(userId);
       
       const cuisineCounts = stats.cuisineCounts as Record<string, number>;
       const favoriteCuisines = Object.entries(cuisineCounts)

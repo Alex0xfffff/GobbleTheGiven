@@ -15,6 +15,7 @@ export default function Results() {
   const params = new URLSearchParams(searchString);
   const ingredientsStr = params.get('ingredients') || '';
   const ingredients = ingredientsStr.split(',').filter(Boolean);
+  const shouldGenerateImages = params.get('images') === 'true';
 
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [loading, setLoading] = useState(true);
@@ -31,7 +32,7 @@ export default function Results() {
       setLoading(true);
       setError(null);
       try {
-        const data = await generateRecipes(ingredients);
+        const data = await generateRecipes(ingredients, shouldGenerateImages);
         setRecipes(data);
       } catch (err) {
         console.error("Failed to generate recipes", err);
@@ -42,7 +43,7 @@ export default function Results() {
     };
 
     fetchRecipes();
-  }, [ingredientsStr, setLocation]);
+  }, [ingredientsStr, shouldGenerateImages, setLocation]);
 
   const filteredRecipes = activeCategory === 'all' 
     ? recipes 

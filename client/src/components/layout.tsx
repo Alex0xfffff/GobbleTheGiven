@@ -1,22 +1,15 @@
-import { useState, useEffect } from 'react';
-import { ChefHat, BarChart2, Home, Sparkles } from 'lucide-react';
+import { useState } from 'react';
+import { ChefHat, BarChart2, Home, User, LogOut } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Howl } from 'howler';
-
-const clickSound = new Howl({
-  src: ['https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3'], // Simple click
-  volume: 0.5,
-});
+import { useAuth } from '@/contexts/auth-context';
+import { AuthModal } from '@/components/auth-modal';
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
-
-  const playClick = () => {
-    // clickSound.play(); 
-    // Commented out to avoid annoying auto-play issues, but structure is here
-  };
+  const { user, logout, isLoading } = useAuth();
+  const [showAuthModal, setShowAuthModal] = useState(false);
 
   const navItems = [
     { href: '/', label: 'Главная', icon: Home },
@@ -27,7 +20,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary/20">
       <header className="sticky top-0 z-50 w-full border-b bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/60">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-          <Link href="/" onClick={playClick}>
+          <Link href="/">
             <div className="flex items-center gap-2 cursor-pointer group">
               <div className="bg-primary/10 p-2 rounded-full group-hover:bg-primary/20 transition-colors">
                 <ChefHat className="h-6 w-6 text-primary" />
@@ -41,7 +34,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               const isActive = location === item.href;
               const Icon = item.icon;
               return (
-                <Link key={item.href} href={item.href} onClick={playClick}>
+                <Link key={item.href} href={item.href}>
                   <Button
                     variant={isActive ? "secondary" : "ghost"}
                     size="sm"
@@ -56,9 +49,42 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 </Link>
               );
             })}
+            
+            {!isLoading && (
+              user ? (
+                <div className="flex items-center gap-2 ml-2">
+                  <span className="text-sm text-muted-foreground hidden sm:inline">
+                    {user.username}
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={logout}
+                    className="gap-2"
+                    data-testid="button-logout"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    <span className="hidden sm:inline">Выйти</span>
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  variant="default"
+                  size="sm"
+                  onClick={() => setShowAuthModal(true)}
+                  className="ml-2 gap-2"
+                  data-testid="button-auth"
+                >
+                  <User className="h-4 w-4" />
+                  <span className="hidden sm:inline">Войти</span>
+                </Button>
+              )
+            )}
           </nav>
         </div>
       </header>
+      
+      <AuthModal open={showAuthModal} onClose={() => setShowAuthModal(false)} />
 
       <main className="container mx-auto px-4 py-8 min-h-[calc(100vh-4rem)]">
         {children}
