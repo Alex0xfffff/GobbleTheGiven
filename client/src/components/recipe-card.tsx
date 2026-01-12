@@ -33,7 +33,10 @@ export function RecipeCard({ recipe, index }: RecipeCardProps) {
               alt={recipe.title} 
               className="object-cover w-full h-full transition-transform duration-500 group-hover:scale-105"
               onError={(e) => {
-                (e.target as HTMLImageElement).src = '/default-recipe.png';
+                const target = e.target as HTMLImageElement;
+                if (!target.src.includes('placeholder')) {
+                   target.src = 'https://placehold.co/600x400?text=Recipe';
+                }
               }}
             />
             <div className="absolute top-2 right-2">
