@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 
 interface User {
   id: string;
@@ -18,6 +19,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     checkAuth();
@@ -35,6 +37,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const invalidateStats = () => {
+    queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+    queryClient.invalidateQueries({ queryKey: ["/api/activity/weekly"] });
+    queryClient.invalidateQueries({ queryKey: ["/api/ratings/me"] });
+  };
+
   const login = async (username: string, password: string) => {
     try {
       const response = await fetch('/api/auth/login', {
@@ -50,6 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       
       setUser(data.user);
+      invalidateStats();
       return { success: true };
     } catch (error) {
       return { success: false, error: 'Ошибка подключения' };
@@ -71,6 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       
       setUser(data.user);
+      invalidateStats();
       return { success: true };
     } catch (error) {
       return { success: false, error: 'Ошибка подключения' };
@@ -81,6 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
       setUser(null);
+      invalidateStats();
     } catch (error) {
       console.error('Logout failed:', error);
     }
