@@ -265,27 +265,55 @@ class DatabaseStorage implements IStorage {
   }
 
   async updateCookedCuisineCounts(category: string, userId?: string): Promise<void> {
-    const stats = await this.getOrCreateStats(userId);
-    const counts = ((stats as any).cookedCuisineCounts as Record<string, number>) || {};
-    counts[category] = (counts[category] || 0) + 1;
+    // Update user-specific stats if userId provided
+    if (userId) {
+      const stats = await this.getOrCreateStats(userId);
+      const counts = ((stats as any).cookedCuisineCounts as Record<string, number>) || {};
+      counts[category] = (counts[category] || 0) + 1;
+      
+      await db.update(userStats)
+        .set({ 
+          cookedCuisineCounts: counts,
+          updatedAt: new Date()
+        })
+        .where(eq(userStats.id, stats.id));
+    }
+    
+    // Always update system-wide stats
+    const systemStats = await this.getOrCreateStats(undefined);
+    const systemCounts = ((systemStats as any).cookedCuisineCounts as Record<string, number>) || {};
+    systemCounts[category] = (systemCounts[category] || 0) + 1;
     
     await db.update(userStats)
       .set({ 
-        cookedCuisineCounts: counts,
+        cookedCuisineCounts: systemCounts,
         updatedAt: new Date()
       })
-      .where(eq(userStats.id, stats.id));
+      .where(eq(userStats.id, systemStats.id));
   }
 
   async updateRatingStats(stars: number, userId?: string): Promise<void> {
-    const stats = await this.getOrCreateStats(userId);
+    // Update user-specific stats if userId provided
+    if (userId) {
+      const stats = await this.getOrCreateStats(userId);
+      await db.update(userStats)
+        .set({ 
+          totalRatings: stats.totalRatings + 1,
+          sumRatings: stats.sumRatings + stars,
+          updatedAt: new Date()
+        })
+        .where(eq(userStats.id, stats.id));
+    }
+    
+    // Always update system-wide stats
+    const systemStats = await this.getOrCreateStats(undefined);
     await db.update(userStats)
       .set({ 
-        totalRatings: stats.totalRatings + 1,
-        sumRatings: stats.sumRatings + stars,
+        totalRatings: systemStats.totalRatings + 1,
+        sumRatings: systemStats.sumRatings + stars,
         updatedAt: new Date()
       })
-      .where(eq(userStats.id, stats.id));
+      .where(eq(userStats.id, systemStats.id));
   }
 }
 
