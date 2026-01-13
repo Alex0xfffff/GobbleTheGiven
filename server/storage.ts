@@ -219,10 +219,12 @@ class DatabaseStorage implements IStorage {
       return newStats;
     }
     
-    const [existing] = await db.select().from(userStats).limit(1);
+    // System-wide stats (userId is null)
+    const [existing] = await db.select().from(userStats).where(sql`${userStats.userId} IS NULL`);
     if (existing) return existing;
     
     const [newStats] = await db.insert(userStats).values({
+      userId: null,
       recipesGenerated: 0,
       totalRatings: 0,
       sumRatings: 0,
